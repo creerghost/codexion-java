@@ -1,4 +1,4 @@
-package codexion;
+package codexion.config;
 
 // record = frozen dataclass
 public record SimulationConfig(

@@ -1,4 +1,4 @@
-package codexion;
+package codexion.config;
 
 // final on a class = cannot be subclassed (utility class idiom)
 public final class ArgParser {

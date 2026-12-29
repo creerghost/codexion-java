@@ -1,4 +1,4 @@
-package codexion;
+package codexion.config;
 
 // without public it's pkg-priv and inaccessible from other pkgs
 public enum SchedulerMode {

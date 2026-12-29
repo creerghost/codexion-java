@@ -1,4 +1,6 @@
-package codexion;
+package codexion.runtime;
+
+import codexion.config.SimulationConfig;
 
 public class SimulationContext {
     // java DECLARES field inside the class, and ASSIGNS them in constructor
