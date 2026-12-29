@@ -22,3 +22,18 @@ src/
 ├── main/java/codexion/   # Production sources
 └── test/java/codexion/   # Test sources
 ```
+
+
+
+2. **`SimulationConfig.java`** (`record`)
+
+   - Immutable config holding the 8 CLI parameters (matching your C `t_args`):
+     - `int numCoders` (`> 0`)
+     - `long timeToBurnout` (`>= 0`)
+     - `long timeToCompile` (`>= 0`)
+     - `long timeToDebug` (`>= 0`)
+     - `long timeToRefactor` (`>= 0`)
+     - `int numCompilesRequired` (`> 0`)
+     - `long dongleCooldown` (`>= 0`)
+     - `SchedulerMode schedulerMode` (non-null)
+   - Validate those constraints in the record's **compact constructor** (throw `IllegalArgumentException` on invalid values).
