@@ -19,8 +19,7 @@ make clean
 
 ```text
 src/
-├── main/java/codexion/   # Production sources
-└── test/java/codexion/   # Test sources
+└── main/java/codexion/   # Production sources
 ```
 
 
