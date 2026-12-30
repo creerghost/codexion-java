@@ -66,4 +66,15 @@ public class Dongle {
     long availableAtMs() {
         return availableAtMs;
     }
+
+    long waitingCooldownAt(long nowMs) {
+        mutex.lock();
+        try {
+            if (!busy && !queue.isEmpty() && availableAtMs > nowMs)
+                return availableAtMs;
+            else return -1;
+        } finally {
+            mutex.unlock();
+        }
+    }
 }
