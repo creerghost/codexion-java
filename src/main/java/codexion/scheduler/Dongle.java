@@ -2,11 +2,9 @@ package codexion.scheduler;
 
 import codexion.config.SchedulerMode;
 import java.util.PriorityQueue;
-import java.util.concurrent.locks.ReentrantLock;
 
 public class Dongle {
     private final int id;
-    private final ReentrantLock mutex = new ReentrantLock();
     private final PriorityQueue<DongleRequest> queue;
     private boolean busy = false;
     private long availableAtMs = 0;
@@ -16,38 +14,20 @@ public class Dongle {
         this.queue = new PriorityQueue<>(DongleRequest.comparatorFor(mode));
     }
 
-    public void addRequest(DongleRequest request) {
-        mutex.lock();
-        try {
-            if (request == null) throw new IllegalArgumentException(
-                "request must not be null"
-            );
-            queue.add(request);
-        } finally {
-            mutex.unlock();
-        }
+    public synchronized void addRequest(DongleRequest request) {
+        if (request == null) throw new IllegalArgumentException(
+            "request must not be null"
+        );
+        queue.add(request);
     }
 
-    public void release(long releaseTimeMs, long cooldownMs) {
-        mutex.lock();
-        try {
-            busy = false;
-            availableAtMs = releaseTimeMs + cooldownMs;
-        } finally {
-            mutex.unlock();
-        }
+    public synchronized void release(long releaseTimeMs, long cooldownMs) {
+        busy = false;
+        availableAtMs = releaseTimeMs + cooldownMs;
     }
 
     public int id() {
         return id;
-    }
-
-    void lock() {
-        mutex.lock();
-    }
-
-    void unlock() {
-        mutex.unlock();
     }
 
     boolean isAvailableFor(int coderId, long nowMs) {
@@ -67,14 +47,9 @@ public class Dongle {
         return availableAtMs;
     }
 
-    long waitingCooldownAt(long nowMs) {
-        mutex.lock();
-        try {
-            if (!busy && !queue.isEmpty() && availableAtMs > nowMs)
-                return availableAtMs;
-            else return -1;
-        } finally {
-            mutex.unlock();
-        }
+    synchronized long waitingCooldownAt(long nowMs) {
+        if (!busy && !queue.isEmpty() && availableAtMs > nowMs)
+            return availableAtMs;
+        else return -1;
     }
 }

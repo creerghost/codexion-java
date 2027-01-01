@@ -4,16 +4,12 @@ import codexion.runtime.SimulationContext;
 import codexion.workers.Coder;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.locks.Condition;
-import java.util.concurrent.locks.ReentrantLock;
 
 public class Scheduler implements Runnable {
     private final List<Dongle> dongles;
     private final SimulationContext context;
     private final CountDownLatch startGate;
 
-    private final ReentrantLock mutex = new ReentrantLock();
-    private final Condition condition = mutex.newCondition();
     private boolean notified = false;
     private long nextSequence = 0;
 
@@ -29,25 +25,20 @@ public class Scheduler implements Runnable {
         this.startGate = startGate;
     }
 
-    public boolean requestDongles(Coder coder) {
-        mutex.lock();
-        try {
-            if (!context.isRunning()) return false;
-            DongleRequest request = new DongleRequest(
-                coder.id(),
-                coder.lastCompileStartMs() + context.config().timeToBurnout(),
-                nextSequence++
-                );
+    public synchronized boolean requestDongles(Coder coder) {
+        if (!context.isRunning()) return false;
+        DongleRequest request = new DongleRequest(
+            coder.id(),
+            coder.lastCompileStartMs() + context.config().timeToBurnout(),
+            nextSequence++
+            );
 
-            coder.leftDongle().addRequest(request);
-            if (coder.rightDongle() != coder.leftDongle())
-                coder.rightDongle().addRequest(request);
-            notified = true;
-            condition.signal();
-            return true;
-        } finally {
-            mutex.unlock();
-        }
+        coder.leftDongle().addRequest(request);
+        if (coder.rightDongle() != coder.leftDongle())
+            coder.rightDongle().addRequest(request);
+        notified = true;
+        notifyAll();
+        return true;
     }
 
     public void setCoders(List<Coder> inputCoders) {
@@ -87,42 +78,31 @@ public class Scheduler implements Runnable {
             second = left;
         }
 
-        first.lock();
-        try {
-            second.lock();
-            try {
+        synchronized (first) {
+            synchronized (second) {
                 if (!left.isAvailableFor(coder.id(), nowMs)
                     || !right.isAvailableFor(coder.id(), nowMs)) return false;
                 left.grantToHead();
                 right.grantToHead();
-            } finally {
-                second.unlock();
             }
-        } finally {
-            first.unlock();
         }
         coder.markCompileStart(nowMs);
         coder.gate().open();
         return true;
     }
 
-    public void notifyScheduler() {
-        mutex.lock();
-        try {
-            notified = true;
-            condition.signalAll();
-        } finally {
-            mutex.unlock();
-        }
+    public synchronized void notifyScheduler() {
+        notified = true;
+        notifyAll();
     }
 
-    private void waitLocked() throws InterruptedException {
+    private synchronized void waitLocked() throws InterruptedException {
         notified = false;
         long nowMs = context.clock().nowMs();
         long earliest = findNextCooldown(nowMs);
         if (earliest > nowMs)
-            condition.awaitNanos((earliest - nowMs) * 1_000_000L);
-        else while (!notified && context.isRunning()) condition.await();
+            wait(earliest - nowMs);
+        else while (!notified && context.isRunning()) wait();
     }
 
     private long findNextCooldown(long nowMs) {
@@ -143,16 +123,16 @@ public class Scheduler implements Runnable {
             Thread.currentThread().interrupt();
             return ;
         }
-        mutex.lock();
         try {
-            while (context.isRunning()) {
-                if (!tryGrantAny(context.clock().nowMs())) waitLocked();
-            }
+                synchronized (this) {
+                    while (context.isRunning()) {
+                        if (!tryGrantAny(context.clock().nowMs())) waitLocked();
+                    }
+                }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             } finally {
             wakeAllGates();
-            mutex.unlock();
         }
     }
 }
