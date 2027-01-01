@@ -1,10 +1,10 @@
 package codexion.runtime;
 
-import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.Semaphore;
 
 public class SimulationLogger {
     private final SimulationContext context;
-    private final ReentrantLock mutex = new ReentrantLock();
+    private final Semaphore mutex = new Semaphore(1, true);
 
     public SimulationLogger(SimulationContext context) {
         if (context == null) throw new IllegalArgumentException(
@@ -14,7 +14,7 @@ public class SimulationLogger {
     }
 
     public void logState(int coderId, String state) {
-        mutex.lock();
+        mutex.acquireUninterruptibly();
         try {
             if (context.isRunning()) {
                 System.out.println(
@@ -22,12 +22,12 @@ public class SimulationLogger {
                 );
             }
         } finally {
-            mutex.unlock();
+            mutex.release();
         }
     }
 
     public void logCompileStart(int coderId) {
-        mutex.lock();
+        mutex.acquireUninterruptibly();
         try {
             if (context.isRunning()) {
                 long ts = context.clock().elapsedMs();
@@ -36,12 +36,12 @@ public class SimulationLogger {
                 System.out.println(ts + " " + coderId + " is compiling");
             }
         } finally {
-            mutex.unlock();
+            mutex.release();
         }
     }
 
     public void logBurnout(int coderId) {
-        mutex.lock();
+        mutex.acquireUninterruptibly();
         try {
             if (context.isRunning()) {
                 context.stop();
@@ -50,7 +50,7 @@ public class SimulationLogger {
                 );
             }
         } finally {
-            mutex.unlock();
+            mutex.release();
         }
     }
 }

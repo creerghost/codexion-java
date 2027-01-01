@@ -2,11 +2,11 @@ package codexion.scheduler;
 
 import codexion.config.SchedulerMode;
 import java.util.PriorityQueue;
-import java.util.concurrent.locks.ReentrantLock;
+import java.util.concurrent.Semaphore;
 
 public class Dongle {
     private final int id;
-    private final ReentrantLock mutex = new ReentrantLock();
+    private final Semaphore mutex = new Semaphore(1);
     private final PriorityQueue<DongleRequest> queue;
     private boolean busy = false;
     private long availableAtMs = 0;
@@ -17,24 +17,24 @@ public class Dongle {
     }
 
     public void addRequest(DongleRequest request) {
-        mutex.lock();
+        mutex.acquireUninterruptibly();
         try {
             if (request == null) throw new IllegalArgumentException(
                 "request must not be null"
             );
             queue.add(request);
         } finally {
-            mutex.unlock();
+            mutex.release();
         }
     }
 
     public void release(long releaseTimeMs, long cooldownMs) {
-        mutex.lock();
+        mutex.acquireUninterruptibly();
         try {
             busy = false;
             availableAtMs = releaseTimeMs + cooldownMs;
         } finally {
-            mutex.unlock();
+            mutex.release();
         }
     }
 
@@ -43,11 +43,11 @@ public class Dongle {
     }
 
     void lock() {
-        mutex.lock();
+        mutex.acquireUninterruptibly();
     }
 
     void unlock() {
-        mutex.unlock();
+        mutex.release();
     }
 
     boolean isAvailableFor(int coderId, long nowMs) {
@@ -68,13 +68,13 @@ public class Dongle {
     }
 
     long waitingCooldownAt(long nowMs) {
-        mutex.lock();
+        mutex.acquireUninterruptibly();
         try {
             if (!busy && !queue.isEmpty() && availableAtMs > nowMs)
                 return availableAtMs;
             else return -1;
         } finally {
-            mutex.unlock();
+            mutex.release();
         }
     }
 }
