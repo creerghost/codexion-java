@@ -10,9 +10,8 @@ public record DongleRequest(int coderId, long deadlineMs, long sequence) {
     // '''  java job -> job.createdAt() ''' 
     // '''  python lambda job: job.created_at  '''
     public static Comparator<DongleRequest> comparatorFor(SchedulerMode mode) {
-        return switch(mode) {
-            case null -> throw new IllegalArgumentException("mode must not be null");
-
+        if (mode == null) throw new IllegalArgumentException("mode must not be null");
+        return switch (mode) {
             case FIFO -> Comparator.comparingLong(
             DongleRequest::sequence).
             thenComparingInt(DongleRequest::coderId

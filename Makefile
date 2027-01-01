@@ -3,7 +3,7 @@ OUT_DIR := out/main
 MAIN_CLASS := codexion.Main
 JAVAC := javac
 JAVA := java
-JAVAC_FLAGS := --release 21 -Xlint:all
+JAVAC_FLAGS := --release 17 -Xlint:all
 
 SOURCES := $(shell find $(SRC_DIR) -name '*.java')
 

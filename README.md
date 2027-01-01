@@ -114,7 +114,7 @@ ArgParser.parse(args)
 
 ### Requirements
 
-- OpenJDK 21 (`javac`, `java`)
+- OpenJDK 17+ (`javac`, `java`)
 - `make`
 
 ### Build & Run
@@ -127,7 +127,7 @@ make run ARGS="5 800 200 200 200 7 50 edf"
 Makefile targets:
 
 ```sh
-make        # compile with --release 21 -Xlint:all
+make        # compile with --release 17 -Xlint:all
 make run ARGS="..."
 make clean  # remove out/
 make re     # clean + build
